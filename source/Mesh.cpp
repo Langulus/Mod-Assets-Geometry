@@ -25,6 +25,34 @@
 #include <Langulus/Annies/Functional/Compare.hpp>
 
 
+/// LOCAL (not upstream): FindType<Primitive>() only visits recipes and DMeta
+/// entries; a primitive passed as data (e.g. CreatePart<Mesh>(Box2 {})) is
+/// never found. Fall back to the primitives this module can generate.
+template<class DESC>
+static DMeta FindPrimitive(DESC const& desc) {
+   if (auto found = desc.template FindType<Math::Primitive>())
+      return found;
+
+   DMeta found;
+   if constexpr (::std::is_same_v<::std::decay_t<DESC>, Neat>) {
+      // Neat::ForEachDeep doesn't reach inside its data lists on wip,
+      // but GetData(type) does
+      for (DMeta candidate : {MetaDataOf<Box2>(), MetaDataOf<Box3>(),
+                              MetaDataOf<Grid2>(), MetaDataOf<Grid3>()}) {
+         if (desc.GetData(candidate)) {
+            found = candidate;
+            break;
+         }
+      }
+   }
+   else {
+      // Recipe/Many: normalize into a Neat and probe the same way
+      const Neat normalized {desc.GetDescriptor()};
+      found = FindPrimitive(normalized);
+   }
+   return found;
+}
+
 /// Mesh construction                                                         
 ///   @param producer the producer                                            
 ///   @param desc mesh descriptor                                             
@@ -115,7 +143,7 @@ auto Mesh::GetLOD(LOD const& lod) const -> Ref<Things::Mesh> {
 ///   @param desc the descriptor to complete                                  
 bool Mesh::AutocompleteDescriptor(Recipe& desc) {
    // The descriptor should have some primitive defined                 
-   const auto primitive = desc.FindType<Primitive>();
+   const auto primitive = FindPrimitive(desc);
    if (not primitive)
       return false;
 
@@ -134,14 +162,22 @@ bool Mesh::AutocompleteDescriptor(Recipe& desc) {
 /// Populate the mesh view and generator functions, by analyzing descriptor   
 ///   @param desc the descriptor to parse                                     
 bool Mesh::FromDescriptor(Neat const& desc) {
-   const auto primitive = desc.FindType<Math::Primitive>();
+   const auto primitive = FindPrimitive(desc);
    if (not primitive)
       return false;
 
    desc.ExtractTag<Tags::Topology >(mView.mTopology);
    desc.ExtractTag<Tags::Bilateral>(mView.mBilateral);
    desc.ExtractTag<Tags::MapMode  >(mView.mTextureMapping);
-   
+
+   // LOCAL (not upstream): no autocompletion happened (see MeshLibrary::Create)
+   if (not mView.mTopology)
+      mView.mTopology = MetaDataOf<Triangle>();
+   // ...nor the texture mapping that Default() sets. Box TextureCoords()
+   // handles only Model and Face (Auto and Cube are TODO), so use Model.
+   if (mView.mTextureMapping == MapMode::Auto)
+      mView.mTextureMapping = MapMode::Model;
+
    return FillGenerators<GenerateBox,  Box2 >(primitive)
        or FillGenerators<GenerateBox,  Box3 >(primitive)
        or FillGenerators<GenerateGrid, Grid2>(primitive)

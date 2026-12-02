@@ -25,3 +25,6 @@ LANGULUS_DEFINE_TAG(Tesselation, "Tesselation level, usually an integer");
 #endif
 
 void RegisterMeshes();
+
+// LOCAL (not upstream): reflect member-function verbs as abilities
+#include <Langulus/LocalMemberAbilities.hpp>

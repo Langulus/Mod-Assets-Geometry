@@ -36,9 +36,15 @@ MeshLibrary::MeshLibrary(Runtime* runtime, Neat const& desc)
    RegisterMeshes();
 
    // Extract mesh folder, if any                                       
+   // LOCAL (not upstream): ExtractDataAs() resets the output even when the
+   // descriptor has no path, so the default folder became "" and          
+   // GetFolder threw "Can't interface empty directory path"               
    Path repo = "assets/meshes";
-   if (not desc.ExtractTag<Tags::Name, Tags::Path>(repo))
-      desc.ExtractDataAs(repo);
+   Path custom;
+   if (not desc.ExtractTag<Tags::Name, Tags::Path>(custom))
+      desc.ExtractDataAs(custom);
+   if (custom)
+      repo = Move(custom);
 
    try {
       mFolder = GetRuntime()->GetFolder(repo);
@@ -89,15 +95,10 @@ void MeshLibrary::Create(Verb& verb) {
    // ensures, that partial requests can match other partial requests,  
    // if they end up the same after the implicit tags are considered    
    // It's like an additional level of normalization over Neat          
-   if (Mesh::AutocompleteDescriptor(request)) {
-      VERBOSE_MESHES("Mesh autocompleted to: ", request);
-      auto local = verb.Fork(&request);
-      mMeshes.Create(this, local);
-      verb << Abandon(local.GetOutput());
-   }
-   else {
-      // Couldn't be normalized more, but we can still attempt to make  
-      // the mesh, it probably contains a filename, or raw data         
-      mMeshes.Create(this, verb);
-   }
+   // LOCAL (not upstream): Mesh::AutocompleteDescriptor rewrites the request
+   // with Recipe::Set, whose Compose replaces the existing contents on wip
+   // (the primitive and the parent tag are lost). Autocompletion only serves
+   // normalization, so create directly from the original request; missing
+   // view properties get defaults in Mesh::FromDescriptor.
+   mMeshes.Create(this, verb);
 }
