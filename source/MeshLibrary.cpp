@@ -64,8 +64,8 @@ MeshLibrary::MeshLibrary(Runtime* runtime, Neat const& desc)
 
 /// First stage destruction                                                   
 void MeshLibrary::Teardown() {
-   mFolder.Reset();
    mMeshes.Teardown();
+   mFolder.Reset();
 }
 
 /// Create/destroy meshes                                                     

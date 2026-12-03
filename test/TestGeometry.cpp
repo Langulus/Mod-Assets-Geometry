@@ -37,9 +37,9 @@ SCENARIO("Loading non-existent file") {
          }
       #endif
 
-         REQUIRE(memoryState.Assert());
-         REQUIRE_FALSE(Allocator::CollectGarbage());
       }
+      REQUIRE(memoryState.Assert());
+      REQUIRE_FALSE(Allocator::CollectGarbage());
    }
 }
 
@@ -89,9 +89,9 @@ SCENARIO("Mesh creation") {
          }
       #endif
 
-         REQUIRE(memoryState.Assert());
-         REQUIRE_FALSE(Allocator::CollectGarbage());
       }
+      REQUIRE(memoryState.Assert());
+      REQUIRE_FALSE(Allocator::CollectGarbage());
    }
 }
 
@@ -135,8 +135,8 @@ SCENARIO("Loading OBJ file") {
          }
       #endif
 
-         REQUIRE(memoryState.Assert());
-         REQUIRE_FALSE(Allocator::CollectGarbage());
       }
+      REQUIRE(memoryState.Assert());
+      REQUIRE_FALSE(Allocator::CollectGarbage());
    }
 }

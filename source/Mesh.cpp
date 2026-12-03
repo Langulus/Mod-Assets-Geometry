@@ -83,6 +83,14 @@ Mesh::Mesh(MeshLibrary const* producer, Neat const& desc)
    VERBOSE_MESHES("Initialized");
 }
 
+/// First stage destruction
+void Mesh::Teardown() {
+   mGenerators.Reset();
+   mDataListMap.Reset();
+   ProducedFrom<Things::ArtModule>::Teardown();
+   Things::Part::Teardown();
+}
+
 /// React on environmental change                                             
 /*void Mesh::Teardown() {
    mGenerators.Reset();
