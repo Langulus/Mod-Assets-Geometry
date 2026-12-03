@@ -196,8 +196,11 @@ bool Mesh::FromDescriptor(Neat const& desc) {
 ///   @param descriptor the file to load                                      
 bool Mesh::FromFile(Neat const& desc) {
    Path filename;
-   if (not desc.ExtractTag<Tags::Name, Tags::Path>(filename))
-      desc.ExtractDataAs(filename);
+   if (not desc.ExtractTag<Tags::Name, Tags::Path>(filename)
+   and not desc.ExtractData(filename)) {
+      if (auto text = desc.GetData<Text>(); text and not text->IsEmpty())
+         filename = (*text)[0].As<Text>();
+   }
 
    if (filename) {
       // Load a filename if such was provided                           

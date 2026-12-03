@@ -174,46 +174,35 @@ bool Mesh::ReadOBJ(Things::File const& file) {
 
    // Create buffer for reading file                                    
    Bytes buffer;
-   buffer.Reserve(2 * Obj::BufferSize);
+   buffer.New(2 * Obj::BufferSize + 1);
    auto start = buffer.GetRawAs<char>();
+   const auto begin = start;
 
    for (;;) {
       // Read another buffer's worth from file                          
-      auto read = stream->Read(buffer);
-      if (read == 0 and start == buffer.GetRawAs<char>())
+      auto chunk = Bytes::FromBytes(start, Obj::BufferSize);
+      auto read = stream->Read(chunk);
+      if (read == 0 and start == begin)
          break;
 
       // Ensure buffer ends in a newline                                
-      if (read < Obj::BufferSize) {
-         if (read == 0 or start[read - 1] != '\n')
-            start[read++] = '\n';
-      }
+      if (read == 0)
+         start[read++] = '\n';
 
       const auto end = start + read;
-      if (end == buffer.GetRawAs<char>() + buffer.GetCount())
-         break;
-
       // Find last new line                                             
       auto last = end;
-      while (last > buffer.GetRawAs<char>()) {
-         last--;
-         if (*last == '\n')
-            break;
-      }
-
-      // Check there actually is a new line                             
-      if (*last != '\n')
-         break;
-
-      last++;
+      while (last != begin and last[-1] != '\n')
+         --last;
 
       // Process buffer                                                 
-      Obj::parse_buffer(&data, buffer.GetRawAs<char>(), last, stream);
+      Obj::parse_buffer(&data, begin, last, stream);
 
       // Copy overflow for next buffer                                  
-      auto bytes = end - last;
-      memmove(buffer.GetRawAs<char>(), last, bytes);
-      start = buffer.GetRawAs<char>() + bytes;
+      const auto bytes = static_cast<size_t>(end - last);
+      LglsAssert(bytes <= Obj::BufferSize, "OBJ line exceeds the read buffer");
+      memmove(begin, last, bytes);
+      start = begin + bytes;
    }
 
    // Flush final object/group                                          
@@ -233,9 +222,9 @@ bool Mesh::ReadOBJ(Things::File const& file) {
    Commit<Tags::Aim>     (Move(m.normals));
    Commit<Tags::Sampler> (Move(m.texcoords));
    Commit<Tags::Color>   (Move(m.colors));
-   Commit<Tags::Index>   (Tags::Place   {Move(m.mPositionIndices)});
-   Commit<Tags::Index>   (Tags::Aim     {Move(m.mNormalIndices)});
-   Commit<Tags::Index>   (Tags::Sampler {Move(m.mTextureIndices)});
+   Commit<Tags::Index>   (Tags::Place   {Absorb, Move(m.mPositionIndices)});
+   Commit<Tags::Index>   (Tags::Aim     {Absorb, Move(m.mNormalIndices)});
+   Commit<Tags::Index>   (Tags::Sampler {Absorb, Move(m.mTextureIndices)});
 
    Logger::Verbose(Logger::Green, "File ", file.GetFilePath(), 
       " loaded in ", SteadyClock::Now() - loadTime);
@@ -320,9 +309,9 @@ void Obj::parse_buffer(
          p++;
 
          if (Token {p, p + 5} == "tllib" and is_whitespace(p[5])) {
-            ptr = skip_whitespace(ptr + 5);
-            auto e = (ptr = skip_name(ptr));
-            const Path lib = Token {ptr, e};
+            const auto name = skip_whitespace(p + 5);
+            p = skip_name(name);
+            const Path lib = Token {name, p};
             if (lib) {
                auto file = stream->GetFile()->RelativeFile(lib);
                if (file)
@@ -365,13 +354,17 @@ int Obj::read_mtllib(Data* data, Things::File const& file) {
    const char* s;
 
    // Read entire file                                                  
-   auto contents = file.ReadAs<Text>();
-   contents << '\n';
+   Bytes contents;
+   contents.New(file.GetBytesize());
+   auto reader = file.NewReader();
+   LglsAssert(reader->Read(contents) == contents.GetCount(), "Incomplete material library");
+   contents.New(1);
+   contents.GetRawAs<char>()[contents.GetCount() - 1] = '\n';
 
    Material mtl;
    int found_d = 0;
-   const char* p = contents.GetRaw();
-   const char* e = contents.GetRawEnd();
+   const char* p = contents.GetRawAs<char>();
+   const char* e = p + contents.GetCount();
 
    while (p < e) {
       p = skip_whitespace(p);

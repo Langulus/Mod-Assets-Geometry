@@ -117,6 +117,9 @@ SCENARIO("Loading OBJ file") {
             REQUIRE(producedMesh.GetCount() == 1);
             REQUIRE(producedMesh.CastsTo<Things::Mesh>(1));
             REQUIRE(producedMesh.IsSparse());
+            const auto& view = producedMesh.As<Things::Mesh>().GetView();
+            REQUIRE(view.mPrimitiveCount == 608);
+            REQUIRE(view.mIndexCount == 1824);
             REQUIRE(root.GetParts().GetCount() == 1);
          }
          
