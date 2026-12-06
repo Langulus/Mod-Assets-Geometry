@@ -9,6 +9,7 @@
 #include <Langulus/Testing.hpp>
 #include <Langulus/Allocator.hpp>
 #include <Langulus/Primitives/TBox.hpp>
+#include <array>
 
 using namespace Langulus;
 using Things::Thing;
@@ -122,7 +123,7 @@ SCENARIO("Loading OBJ file") {
             REQUIRE(view.mIndexCount == 1824);
             REQUIRE(root.GetParts().GetCount() == 1);
          }
-         
+
       #if LANGULUS_FEATURE(MANAGED_REFLECTION)
          WHEN("The mesh is created via tokens") {
             auto producedMesh = root.CreatePartToken("Mesh", "maxwell/maxwell.obj");
@@ -142,4 +143,53 @@ SCENARIO("Loading OBJ file") {
       REQUIRE(memoryState.Assert());
       REQUIRE_FALSE(Allocator::CollectGarbage());
    }
+}
+
+SCENARIO("Iterating OBJ vertices with separate index streams") {
+   auto root = Thing::Root<false>("FileSystem", "AssetsGeometry");
+   auto producedMesh = root.CreatePart<Things::Mesh>("separate-indices.obj");
+   const auto& mesh = producedMesh.As<Things::Mesh>();
+
+   const std::array<Math::Vec3, 12> positions {{
+      {0, 0, 1}, {1, 0, 0}, {0, 1, 0},
+      {1, 0, 0}, {0, 1, 0}, {0, 0, 1},
+      {0, 0, 1}, {0, 1, 0}, {1, 0, 0},
+      {1, 0, 0}, {0, 0, 1}, {0, 1, 0}
+   }};
+   const std::array<Math::Vec3, 12> normals {{
+      {0, 0, 1}, {0, 1, 0}, {0, 0, 1},
+      {0, 1, 0}, {0, 0, 1}, {0, 1, 0},
+      {0, 1, 0}, {0, 1, 0}, {0, 0, 1},
+      {0, 0, 1}, {0, 0, 1}, {0, 0, 1}
+   }};
+   const std::array<Math::Vec2, 12> texcoords {{
+      {0.3f, 0.4f}, {0.5f, 0.6f}, {0.1f, 0.2f},
+      {0, 0}, {0, 0}, {0, 0},
+      {0.5f, 0.6f}, {0.3f, 0.4f}, {0.1f, 0.2f},
+      {0.1f, 0.2f}, {0.3f, 0.4f}, {0.5f, 0.6f}
+   }};
+   const std::array<Math::Vec3, 12> colors {{
+      {0.75f, 0.5f, 0.25f}, {0.25f, 0.5f, 0.75f}, {1, 1, 1},
+      {0.25f, 0.5f, 0.75f}, {1, 1, 1}, {0.75f, 0.5f, 0.25f},
+      {0.75f, 0.5f, 0.25f}, {1, 1, 1}, {0.25f, 0.5f, 0.75f},
+      {0.25f, 0.5f, 0.75f}, {0.75f, 0.5f, 0.25f}, {1, 1, 1}
+   }};
+   size_t i = 0;
+   const auto count = mesh.ForEachVertex(
+      [&](Tags::Place const& p, Tags::Aim const& n, Tags::Sampler const& t,
+          Tags::Color const& c) {
+         REQUIRE(i < positions.size());
+         REQUIRE(p);
+         REQUIRE(n);
+         REQUIRE(t);
+         REQUIRE(c);
+         REQUIRE(*p.GetRawAs<Math::Vec3>() == positions[i]);
+         REQUIRE(*n.GetRawAs<Math::Vec3>() == normals[i]);
+         REQUIRE(*t.GetRawAs<Math::Vec2>() == texcoords[i]);
+         REQUIRE(*c.GetRawAs<Math::Vec3>() == colors[i]);
+         ++i;
+      }
+   );
+   REQUIRE(count == positions.size());
+   REQUIRE(i == positions.size());
 }

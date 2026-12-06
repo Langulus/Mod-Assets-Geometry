@@ -238,8 +238,8 @@ GENERATE() Indices(Mesh* model) -> void {
    }
    else static_assert(false, "Unsupported topology for box indices");
 
-   model->template Commit<Tags::Index>(Abandon(data));
    model->GetView().mIndexCount = static_cast<uint32_t>(data.GetCount());
+   model->template Commit<Tags::Index>(Abandon(data));
 }
 
 /// Generate texture coordinates for a box                                    

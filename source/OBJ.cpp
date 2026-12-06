@@ -162,8 +162,8 @@ bool Mesh::ReadOBJ(Things::File const& file) {
    Obj::Mesh m;
 
    // Add dummy position/texcoord/normal                                
-   m.positions << 0;
-   m.texcoords << 0;
+   m.positions << Vec3f {0, 0, 0};
+   m.texcoords << Vec2f {0, 0};
    m.normals   << Vec3f {0, 0, 1};
 
    // Data needed during parsing                                        
@@ -221,6 +221,8 @@ bool Mesh::ReadOBJ(Things::File const& file) {
    Commit<Tags::Place>   (Move(m.positions));
    Commit<Tags::Aim>     (Move(m.normals));
    Commit<Tags::Sampler> (Move(m.texcoords));
+   if (m.colors)
+      Commit<Tags::Index> (Tags::Color {Absorb, Refer(m.mPositionIndices)});
    Commit<Tags::Color>   (Move(m.colors));
    Commit<Tags::Index>   (Tags::Place   {Absorb, Move(m.mPositionIndices)});
    Commit<Tags::Index>   (Tags::Aim     {Absorb, Move(m.mNormalIndices)});
@@ -341,7 +343,7 @@ void Obj::parse_buffer(
       // Fill the remaining slots in the colors array                   
       for (auto ii = data->mesh->colors.GetCount();
                 ii < data->mesh->positions.GetCount(); ++ii)
-         data->mesh->colors << 1;
+         data->mesh->colors << Vec3f {1, 1, 1};
    }
 }
 
@@ -516,7 +518,7 @@ const char* Obj::parse_vertex(Data* data, const char* ptr) {
       // without color?                                                 
       for (auto ii = data->mesh->colors.GetCount();
                 ii < data->mesh->positions.GetCount() - 1; ++ii)
-         data->mesh->colors << 1;
+         data->mesh->colors << Vec3f {1, 1, 1};
 
       ptr = parse_float(ptr, &v[0]);
       ptr = parse_float(ptr, &v[1]);
