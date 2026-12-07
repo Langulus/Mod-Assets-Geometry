@@ -7,6 +7,7 @@
 ///                                                                           
 #pragma once
 #include "Box.inl"
+#include <Langulus/Math/Tags.hpp>
 #include <Langulus/CppAPI/Image.hpp>
 #include <Langulus/Math/Scale.hpp>
 

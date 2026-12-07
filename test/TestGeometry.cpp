@@ -6,6 +6,7 @@
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
 #include <Langulus/CppAPI/Mesh.hpp>
+#include <Langulus/Math/Tags.hpp>
 #include <Langulus/Testing.hpp>
 #include <Langulus/Allocator.hpp>
 #include <Langulus/Primitives/TBox.hpp>

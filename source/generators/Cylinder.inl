@@ -7,6 +7,7 @@
 ///                                                                           
 #pragma once
 #include "../Mesh.hpp"
+#include <Langulus/Math/Tags.hpp>
 #include <Langulus/Primitives/TCylinder.hpp>
 #include <Langulus/Primitives/TTriangle.hpp>
 #include <Langulus/Primitives/TLine.hpp>

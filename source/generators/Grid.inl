@@ -7,6 +7,7 @@
 ///                                                                           
 #pragma once
 #include "Grid.hpp"
+#include <Langulus/Math/Tags.hpp>
 
 #define GENERATE() template<CT::Grid T, CT::Topology TOPOLOGY> \
    void GenerateGrid<T, TOPOLOGY>::

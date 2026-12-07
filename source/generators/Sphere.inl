@@ -7,6 +7,7 @@
 ///                                                                           
 #pragma once
 #include "../Mesh.hpp"
+#include <Langulus/Math/Tags.hpp>
 #include "Zode.inl"
 #include <Langulus/Primitives/TSphere.hpp>
 #include <Langulus/Primitives/TTriangle.hpp>

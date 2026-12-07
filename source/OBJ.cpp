@@ -6,6 +6,7 @@
 /// SPDX-License-Identifier: GPL-3.0-or-later                                 
 ///                                                                           
 #include "Mesh.hpp"
+#include <Langulus/Math/Tags.hpp>
 #include <Langulus/CppAPI/IO.hpp>
 #include <Langulus/Time.hpp>
 
